@@ -53,13 +53,11 @@ function validasiRegister(f) {
   return err;
 }
 
-// Formulir bersama untuk halaman Masuk dan Daftar (pola AuthForm dosen + nested state Kuis 3)
 export default function AuthForm({ mode }) {
   const { user, login, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const npm = import.meta.env.VITE_NPM || '2428240117';
-  const appName = import.meta.env.VITE_APP_NAME || 'Direktori Kepegawaian';
 
   const daftar = mode === 'register';
   const tujuan = location.state?.from || '/karyawan';
@@ -78,7 +76,6 @@ export default function AuthForm({ mode }) {
     if (fieldErr[name]) setFieldErr((p) => ({ ...p, [name]: undefined }));
   };
 
-  // Handler state bersarang alamat.* (Kuis 3)
   const ubahAlamat = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({
@@ -136,47 +133,37 @@ export default function AuthForm({ mode }) {
     <div className="auth-shell">
       <aside className="auth-manifesto">
         <div className="manifesto-top">
-          <span className="npm-stamp invert">NPM {npm}</span>
-          <span className="manifesto-tag">PAW II &middot; EXPRESS + REACT</span>
+          <Link to="/karyawan" className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              <span />
+              <span />
+            </span>
+            <span className="brand-name">KEPEGAWAIAN</span>
+          </Link>
+          <span className="npm-pill">NPM {npm}</span>
         </div>
 
         <div className="manifesto-body">
-          <h1>{appName}</h1>
+          <h1>Kelola tim dan direktori karyawan dengan rapi.</h1>
           <p>
-            Antarmuka manajemen data karyawan terhubung ke RESTful API MongoDB dengan autentikasi
-            stateless JWT, validasi formulir bersarang, dan kontrol akses berbasis peran.
+            Akses data karyawan, departemen, informasi kontak, dan pengelolaan peran dalam satu
+            ruang kerja terpusat.
           </p>
-
-          <dl className="manifesto-specs">
-            <div>
-              <dt>Build Tool</dt>
-              <dd>Vite + React Router + Proxy</dd>
-            </div>
-            <div>
-              <dt>Klien HTTP</dt>
-              <dd>Axios Interceptor + Bearer JWT</dd>
-            </div>
-            <div>
-              <dt>Hak Akses</dt>
-              <dd>User (Tulis) &middot; Admin (Hapus)</dd>
-            </div>
-          </dl>
         </div>
 
-        <div className="manifesto-foot mono">
-          localhost:5173 &rarr; /api &rarr; localhost:3000/employees
+        <div className="manifesto-foot">
+          &copy; {new Date().getFullYear()} Kepegawaian
         </div>
       </aside>
 
       <section className="auth-panel">
         <form className={`auth-form ${daftar ? 'wide' : ''}`} onSubmit={kirim} noValidate>
           <div className="auth-heading">
-            <span className="eyebrow">{daftar ? 'Kuis 3 · Registrasi' : 'Tugas 4 · Autentikasi JWT'}</span>
-            <h2>{daftar ? 'Daftar Akun Baru' : 'Masuk ke Direktori'}</h2>
+            <h2>{daftar ? 'Buat Akun' : 'Masuk'}</h2>
             <p className="redup">
               {daftar
-                ? 'Lengkapi identitas dan alamat domisili (state bersarang).'
-                : 'Masukkan kredensial untuk memperoleh token JWT.'}
+                ? 'Lengkapi data diri dan alamat untuk mendaftar.'
+                : 'Masukkan username dan password akun Anda.'}
             </p>
           </div>
 
@@ -232,10 +219,10 @@ export default function AuthForm({ mode }) {
                 </label>
 
                 <label className="field">
-                  <span>Peran Akun</span>
+                  <span>Peran</span>
                   <select name="role" value={form.role} onChange={ubah}>
-                    <option value="user">User (Tambah &amp; Ubah)</option>
-                    <option value="admin">Admin (Tambah, Ubah &amp; Hapus)</option>
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
                   </select>
                 </label>
               </>
@@ -280,7 +267,7 @@ export default function AuthForm({ mode }) {
 
           {daftar && (
             <fieldset className="nested-group">
-              <legend>Alamat Domisili (State Bersarang: alamat.*)</legend>
+              <legend>Alamat</legend>
               <div className="dialog-grid">
                 <label className="field">
                   <span>
@@ -332,7 +319,7 @@ export default function AuthForm({ mode }) {
 
                 <label className="field">
                   <span>
-                    Kode Pos (5 digit) <i className="wajib">*</i>
+                    Kode Pos <i className="wajib">*</i>
                   </span>
                   <input
                     name="kodePos"
@@ -351,26 +338,26 @@ export default function AuthForm({ mode }) {
           )}
 
           <button type="submit" className="btn utama lebar" disabled={busy}>
-            {busy ? 'Memproses…' : daftar ? 'Daftar & Masuk' : 'Masuk'}
+            {busy ? 'Memproses…' : daftar ? 'Daftar' : 'Masuk'}
           </button>
 
           {!daftar && (
             <div className="demo-box">
-              <span className="redup">Isi cepat akun pengujian:</span>
+              <span className="redup">Akun demo:</span>
               <div className="demo-actions">
                 <button
                   type="button"
                   className="btn tipis kecil"
                   onClick={() => isiDemo('admin')}
                 >
-                  admin (role: admin)
+                  Admin
                 </button>
                 <button
                   type="button"
                   className="btn tipis kecil"
                   onClick={() => isiDemo('budi')}
                 >
-                  budi (role: user)
+                  User
                 </button>
               </div>
             </div>
@@ -386,8 +373,6 @@ export default function AuthForm({ mode }) {
                 Belum punya akun? <Link to="/register">Daftar</Link>
               </>
             )}
-            {' · '}
-            <Link to="/karyawan">Lihat data tanpa masuk</Link>
           </p>
         </form>
       </section>

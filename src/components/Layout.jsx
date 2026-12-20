@@ -1,11 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Users, KeyRound, LogOut, LogIn, UserPlus } from 'lucide-react';
+import { Users, LogOut, LogIn, UserPlus } from 'lucide-react';
 import { useAuth } from '../auth.jsx';
-
-const MENU = [
-  { to: '/karyawan', label: 'Employees', icon: Users },
-  { to: '/profil', label: 'Token JWT', icon: KeyRound },
-];
 
 function inisial(nama = '') {
   return (
@@ -35,37 +30,29 @@ export default function Layout() {
               </span>
               <span className="brand-name">KEPEGAWAIAN</span>
             </Link>
-            <span className="npm-pill" title="Nomor Pokok Mahasiswa">
-              NPM {npm}
-            </span>
+            <span className="npm-pill">NPM {npm}</span>
           </div>
 
           <nav className="menu" aria-label="Navigasi utama">
-            {MENU.map((m) => {
-              const Icon = m.icon;
-              return (
-                <NavLink
-                  key={m.to}
-                  to={m.to}
-                  className={({ isActive }) => `nav-pill ${isActive ? 'active' : ''}`}
-                >
-                  <Icon size={15} />
-                  <span>{m.label}</span>
-                </NavLink>
-              );
-            })}
+            <NavLink
+              to="/karyawan"
+              className={({ isActive }) => `nav-pill ${isActive ? 'active' : ''}`}
+            >
+              <Users size={15} />
+              <span>Employees</span>
+            </NavLink>
           </nav>
 
           <div className="akun">
             {user ? (
               <>
-                <Link
+                <NavLink
                   to="/profil"
-                  className="user-chip"
+                  className={({ isActive }) => `user-chip ${isActive ? 'active' : ''}`}
                   title={
                     user.berlakuSampai
-                      ? `Token berlaku sampai ${new Date(user.berlakuSampai).toLocaleString('id-ID')}`
-                      : undefined
+                      ? `Sesi aktif hingga ${new Date(user.berlakuSampai).toLocaleString('id-ID')}`
+                      : 'Lihat akun'
                   }
                 >
                   <span className="user-avatar">{inisial(user.nama || user.username)}</span>
@@ -73,7 +60,7 @@ export default function Layout() {
                     <span className="user-name">{user.nama || user.username}</span>
                     <span className={`role-dot role-${user.role}`}>{user.role}</span>
                   </span>
-                </Link>
+                </NavLink>
                 <button
                   type="button"
                   className="icon-btn"
@@ -91,11 +78,11 @@ export default function Layout() {
               <div className="akun-guest">
                 <Link className="btn-dark-pill" to="/register">
                   <UserPlus size={14} />
-                  Register
+                  Daftar
                 </Link>
                 <Link className="btn-lavender-sm" to="/login">
                   <LogIn size={14} />
-                  Login
+                  Masuk
                 </Link>
               </div>
             )}
@@ -106,13 +93,6 @@ export default function Layout() {
       <main className="main-wrap">
         <Outlet />
       </main>
-
-      <footer className="kaki">
-        <div className="kaki-inner">
-          <span>PAW II &mdash; Kuis 2, Kuis 3 &amp; Tugas 4</span>
-          <span className="mono">NPM {npm} &middot; React + Vite + Axios + JWT</span>
-        </div>
-      </footer>
     </div>
   );
 }

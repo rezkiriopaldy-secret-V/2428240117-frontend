@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   Plus,
   LayoutGrid,
@@ -53,7 +53,7 @@ const FIELDS_FORM = [
   { name: 'jabatan', label: 'Jabatan', required: true, placeholder: 'Software Developer' },
   {
     name: 'departemen',
-    label: 'Departemen (Referencing)',
+    label: 'Departemen',
     type: 'select',
     required: true,
     options: [
@@ -74,19 +74,19 @@ const FIELDS_FORM = [
   },
   {
     name: 'kontak.email',
-    label: 'Email Kontak',
+    label: 'Email',
     type: 'email',
     required: true,
     placeholder: 'andi@example.com',
-    section: 'Kontak Karyawan (State Bersarang · Embedded Document)',
+    section: 'Kontak',
   },
   {
     name: 'kontak.telepon',
-    label: 'Telepon Kontak',
+    label: 'Telepon',
     type: 'text',
     required: true,
     placeholder: '081234567890',
-    section: 'Kontak Karyawan (State Bersarang · Embedded Document)',
+    section: 'Kontak',
   },
 ];
 
@@ -121,7 +121,7 @@ function keBody(v) {
 function validasiKaryawan(v) {
   const err = {};
   if (!/^EMP-\d{4,}$/i.test((v.nip || '').trim())) {
-    err.nip = 'Format NIP wajib seperti EMP-0050.';
+    err.nip = 'Format NIP harus seperti EMP-0050.';
   }
   if (!v.nama || v.nama.trim().length < 3) {
     err.nama = 'Nama minimal 3 karakter.';
@@ -133,10 +133,10 @@ function validasiKaryawan(v) {
     err.departemen = 'Departemen wajib dipilih.';
   }
   if (v.gaji === '' || Number.isNaN(Number(v.gaji)) || Number(v.gaji) < 0) {
-    err.gaji = 'Gaji harus angka >= 0.';
+    err.gaji = 'Gaji harus berupa angka >= 0.';
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((v.kontak?.email || '').trim())) {
-    err['kontak.email'] = 'Format email kontak tidak valid.';
+    err['kontak.email'] = 'Format email tidak valid.';
   }
   if (!/^[0-9+\-\s]{10,15}$/.test((v.kontak?.telepon || '').trim())) {
     err['kontak.telepon'] = 'Nomor telepon harus 10–15 digit.';
@@ -176,7 +176,7 @@ export default function Karyawan() {
   const [form, setForm] = useState(null);
   const [aksiError, setAksiError] = useState(null);
   const [notif, setNotif] = useState('');
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
+  const [viewMode, setViewMode] = useState('grid');
   const [showFields, setShowFields] = useState(false);
   const [menuOpenId, setMenuOpenId] = useState(null);
 
@@ -233,7 +233,6 @@ export default function Karyawan() {
     }
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Tutup dropdown menu kartu saat klik di luar
   useEffect(() => {
     if (!menuOpenId) return;
     const tutup = () => setMenuOpenId(null);
@@ -259,7 +258,7 @@ export default function Karyawan() {
 
   const hapus = async (k) => {
     setMenuOpenId(null);
-    if (!window.confirm(`Hapus karyawan ${k.nama || k.id} (${k.nip || ''})?`)) return;
+    if (!window.confirm(`Hapus karyawan ${k.nama || k.id}?`)) return;
     setAksiError(null);
     try {
       await api(`/employees/${k.id}`, { method: 'DELETE' });
@@ -272,7 +271,6 @@ export default function Karyawan() {
 
   return (
     <div className="page-band-wrap">
-      {/* Dark Hero Banner (menyatu dengan topbar seperti referensi) */}
       <section className="hero-dark">
         <div className="hero-inner">
           <div className="hero-top">
@@ -281,7 +279,7 @@ export default function Karyawan() {
               {pag && <span className="hero-count">{pag.totalData}</span>}
             </div>
 
-            {bolehTulis ? (
+            {bolehTulis && (
               <button
                 type="button"
                 className="btn-lavender"
@@ -290,14 +288,9 @@ export default function Karyawan() {
                 <Plus size={16} />
                 Add Employee
               </button>
-            ) : (
-              <Link to="/login" className="btn-lavender">
-                Masuk untuk Kelola
-              </Link>
             )}
           </div>
 
-          {/* Baris Filter Pill Gelap + Tombol View Grid/List */}
           <div className="hero-controls">
             <div className="pill-filters">
               <select
@@ -345,7 +338,7 @@ export default function Karyawan() {
                 onClick={() => setShowFields((s) => !s)}
               >
                 <SlidersHorizontal size={13} />
-                Fields ({fieldsAktif.length}/{SEMUA_FIELD.length})
+                Kolom ({fieldsAktif.length}/{SEMUA_FIELD.length})
               </button>
 
               {adaFilter && (
@@ -353,7 +346,7 @@ export default function Karyawan() {
                   type="button"
                   className="dark-pill-btn"
                   onClick={() => setParams({})}
-                  title="Reset semua filter"
+                  title="Reset filter"
                 >
                   <RotateCcw size={13} />
                   Reset
@@ -385,7 +378,7 @@ export default function Karyawan() {
 
           {showFields && (
             <div className="projection-drawer">
-              <span className="proj-caption">Projection fields:</span>
+              <span className="proj-caption">Tampilkan kolom:</span>
               <div className="proj-chips">
                 {SEMUA_FIELD.map((f) => (
                   <button
@@ -403,7 +396,6 @@ export default function Karyawan() {
         </div>
       </section>
 
-      {/* Area Konten Overlap di atas Dark Banner */}
       <section className="content-overlap">
         {notif && <div className="sukses-box">{notif}</div>}
         <ErrorBox error={error || aksiError} />
@@ -415,7 +407,7 @@ export default function Karyawan() {
             ))}
           </div>
         ) : baris.length === 0 ? (
-          <div className="kartu kosong">Tidak ada data karyawan yang cocok dengan filter.</div>
+          <div className="kartu kosong">Tidak ada data karyawan yang sesuai.</div>
         ) : viewMode === 'grid' ? (
           <div className="emp-grid">
             {baris.map((k) => {
@@ -449,7 +441,7 @@ export default function Karyawan() {
                             }}
                           >
                             <Pencil size={14} />
-                            Ubah Data
+                            Ubah
                           </button>
 
                           {bolehHapus ? (
@@ -459,12 +451,12 @@ export default function Karyawan() {
                               onClick={() => hapus(k)}
                             >
                               <Trash2 size={14} />
-                              Hapus (Admin)
+                              Hapus
                             </button>
                           ) : (
                             <div className="popover-item locked">
                               <Lock size={14} />
-                              Hapus khusus Admin
+                              Khusus Admin
                             </div>
                           )}
                         </div>
@@ -540,7 +532,7 @@ export default function Karyawan() {
                   {tampilKolom('jabatan') && <th>Jabatan</th>}
                   {tampilKolom('departemen') && <th>Department</th>}
                   {tampilKolom('gaji') && <th className="kanan">Salary</th>}
-                  {tampilKolom('kontak') && <th>Kontak (Embedded)</th>}
+                  {tampilKolom('kontak') && <th>Kontak</th>}
                   {bolehTulis && <th className="kanan">Aksi</th>}
                 </tr>
               </thead>
@@ -614,8 +606,8 @@ export default function Karyawan() {
 
       {form && (
         <FormDialog
-          title={form.item ? 'Ubah Data Karyawan' : 'Tambah Karyawan Baru'}
-          subtitle="Validasi sisi klien + nested state kontak.* sebelum dikirim ke POST/PUT /employees"
+          title={form.item ? 'Ubah Data Karyawan' : 'Tambah Karyawan'}
+          subtitle="Lengkapi informasi karyawan di bawah ini."
           fields={FIELDS_FORM}
           initial={keForm(form.item)}
           validate={validasiKaryawan}

@@ -27,20 +27,15 @@ export default function Profil() {
         <div className="hero-inner">
           <div className="hero-top">
             <div className="hero-title-group">
-              <h1>Profil &amp; Token JWT</h1>
+              <h1>Akun Saya</h1>
               <span className={`hero-role-pill role-${user.role}`}>{user.role}</span>
             </div>
 
             <button type="button" className="btn-lavender" onClick={salinToken}>
               {copied ? <Check size={15} /> : <Copy size={15} />}
-              {copied ? 'Token Tersalin' : 'Salin JWT'}
+              {copied ? 'Tersalin' : 'Salin Token'}
             </button>
           </div>
-          <p className="hero-sub">
-            Halaman terproteksi <code>WajibLogin</code> &mdash; token disimpan di{' '}
-            <code>localStorage.token</code> dan dikirim otomatis oleh interceptor Axios pada header{' '}
-            <code>Authorization: Bearer</code>.
-          </p>
         </div>
       </section>
 
@@ -49,7 +44,7 @@ export default function Profil() {
           <div className="kartu">
             <div className="card-title-row">
               <ShieldCheck size={18} color="#7C5CE6" />
-              <h2 className="subjudul">Identitas Pengguna</h2>
+              <h2 className="subjudul">Informasi Akun</h2>
             </div>
 
             <div className="info-tile lavender" style={{ marginBottom: '0.85rem' }}>
@@ -58,7 +53,7 @@ export default function Profil() {
                 <strong className="meta-value mono">{user.username}</strong>
               </div>
               <div className="meta-row">
-                <span className="meta-label">Nama Lengkap</span>
+                <span className="meta-label">Nama</span>
                 <strong className="meta-value">{user.nama}</strong>
               </div>
               <div className="meta-row">
@@ -69,13 +64,13 @@ export default function Profil() {
 
             <div className="info-tile neutral">
               <div className="meta-row">
-                <span className="meta-label">Hak Hapus</span>
+                <span className="meta-label">Hak Akses</span>
                 <strong className="meta-value">
-                  {isAdmin ? 'Diizinkan (Admin)' : 'Dibatasi (Khusus Admin)'}
+                  {isAdmin ? 'Admin (Akses Penuh)' : 'User (Tambah & Ubah)'}
                 </strong>
               </div>
               <div className="meta-row">
-                <span className="meta-label">Berlaku Sampai</span>
+                <span className="meta-label">Berlaku Hingga</span>
                 <strong className="meta-value mono">
                   {user.berlakuSampai
                     ? new Date(user.berlakuSampai).toLocaleString('id-ID')
@@ -97,17 +92,13 @@ export default function Profil() {
 
           <div className="kartu">
             <h2 className="subjudul" style={{ marginBottom: '0.75rem' }}>
-              Payload JWT (Decoded)
+              Sesi Aktif (JWT)
             </h2>
-            <pre className="code-block">{JSON.stringify(payload, null, 2)}</pre>
+            <pre className="code-block" style={{ marginBottom: '0.85rem' }}>
+              {JSON.stringify(payload, null, 2)}
+            </pre>
+            <div className="code-block raw-token">{token}</div>
           </div>
-        </div>
-
-        <div className="kartu" style={{ marginTop: '1.1rem' }}>
-          <h2 className="subjudul" style={{ marginBottom: '0.65rem' }}>
-            Raw Token JWT (<code>localStorage.getItem(&apos;token&apos;)</code>)
-          </h2>
-          <div className="code-block raw-token">{token}</div>
         </div>
       </section>
     </div>

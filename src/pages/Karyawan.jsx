@@ -19,6 +19,7 @@ import { useApi } from '../useApi.js';
 import ErrorBox from '../components/ErrorBox.jsx';
 import FormDialog from '../components/FormDialog.jsx';
 import Pagination from '../components/Pagination.jsx';
+import PillSelect from '../components/PillSelect.jsx';
 
 const DEPARTEMEN_OPSI = [
   { value: '', label: 'Semua Departemen' },
@@ -35,6 +36,13 @@ const SORT_OPSI = [
   { value: 'nip:asc', label: 'NIP Naik' },
   { value: 'nip:desc', label: 'NIP Turun' },
   { value: 'createdAt:desc', label: 'Terbaru' },
+];
+
+const LIMIT_OPSI = [
+  { value: '2', label: '2 / halaman' },
+  { value: '5', label: '5 / halaman' },
+  { value: '10', label: '10 / halaman' },
+  { value: '25', label: '25 / halaman' },
 ];
 
 const SEMUA_FIELD = ['nip', 'nama', 'jabatan', 'departemen', 'gaji', 'kontak'];
@@ -293,44 +301,26 @@ export default function Karyawan() {
 
           <div className="hero-controls">
             <div className="pill-filters">
-              <select
-                aria-label="Urutkan"
-                className="dark-select"
+              <PillSelect
+                ariaLabel="Urutkan"
                 value={q.sort}
-                onChange={(e) => setQ({ sort: e.target.value })}
-              >
-                {SORT_OPSI.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
+                options={SORT_OPSI}
+                onChange={(val) => setQ({ sort: val })}
+              />
 
-              <select
-                aria-label="Filter Departemen"
-                className="dark-select"
+              <PillSelect
+                ariaLabel="Filter Departemen"
                 value={q.departemen}
-                onChange={(e) => setQ({ departemen: e.target.value })}
-              >
-                {DEPARTEMEN_OPSI.map((d) => (
-                  <option key={d.value || 'all'} value={d.value}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
+                options={DEPARTEMEN_OPSI}
+                onChange={(val) => setQ({ departemen: val })}
+              />
 
-              <select
-                aria-label="Limit per halaman"
-                className="dark-select"
+              <PillSelect
+                ariaLabel="Limit per halaman"
                 value={q.limit}
-                onChange={(e) => setQ({ limit: e.target.value })}
-              >
-                {['2', '5', '10', '25'].map((n) => (
-                  <option key={n} value={n}>
-                    {n} / halaman
-                  </option>
-                ))}
-              </select>
+                options={LIMIT_OPSI}
+                onChange={(val) => setQ({ limit: val })}
+              />
 
               <button
                 type="button"

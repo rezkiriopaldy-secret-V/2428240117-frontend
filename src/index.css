@@ -384,8 +384,10 @@ code,
   flex-wrap: wrap;
 }
 
-.dark-select,
 .dark-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   font-family: var(--font-sans);
   font-size: 0.82rem;
   font-weight: 500;
@@ -396,29 +398,84 @@ code,
   padding: 0.45rem 0.95rem;
   outline: none;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
 
-.dark-select:hover,
 .dark-pill-btn:hover {
   border-color: rgba(201, 184, 247, 0.5);
 }
 
-.dark-select option {
-  background: var(--dark-bg);
-  color: var(--dark-text);
-}
-
-.dark-pill-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.dark-pill-btn.active {
+.dark-pill-btn.active,
+.pill-select-trigger.open {
   border-color: var(--lavender);
   color: var(--lavender);
   background: rgba(201, 184, 247, 0.1);
+}
+
+/* Custom PillSelect Dropdown */
+.pill-select-wrap {
+  position: relative;
+}
+
+.pill-select-trigger {
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.pill-chevron {
+  color: var(--dark-muted);
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.pill-chevron.rotated {
+  transform: rotate(180deg);
+  color: var(--lavender);
+}
+
+.pill-select-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 185px;
+  list-style: none;
+  background: #211f2a;
+  border: 1px solid #353244;
+  border-radius: 14px;
+  padding: 0.35rem;
+  box-shadow: 0 18px 40px rgba(10, 9, 16, 0.48);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.pill-select-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dark-text);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+
+.pill-select-option:hover {
+  background: #2d2a3a;
+}
+
+.pill-select-option.selected {
+  background: rgba(201, 184, 247, 0.16);
+  color: var(--lavender);
+  font-weight: 600;
 }
 
 .view-switch {

@@ -1,16 +1,27 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Users, KeyRound, LogOut, LogIn, UserPlus } from 'lucide-react';
 import { useAuth } from '../auth.jsx';
 
 const MENU = [
-  { to: '/karyawan', label: 'Karyawan' },
-  { to: '/profil', label: 'Profil & JWT' },
+  { to: '/karyawan', label: 'Employees', icon: Users },
+  { to: '/profil', label: 'Token JWT', icon: KeyRound },
 ];
+
+function inisial(nama = '') {
+  return (
+    nama
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((s) => s[0].toUpperCase())
+      .join('') || 'U'
+  );
+}
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const npm = import.meta.env.VITE_NPM || '2428240117';
-  const appName = import.meta.env.VITE_APP_NAME || 'Direktori Kepegawaian';
 
   return (
     <div className="app">
@@ -18,58 +29,73 @@ export default function Layout() {
         <div className="topbar-inner">
           <div className="brand-wrap">
             <Link to="/karyawan" className="brand">
-              <span className="brand-dot" aria-hidden="true" />
-              <span>{appName}</span>
+              <span className="brand-mark" aria-hidden="true">
+                <span />
+                <span />
+              </span>
+              <span className="brand-name">KEPEGAWAIAN</span>
             </Link>
-            <span className="npm-stamp" title="Nomor Pokok Mahasiswa">
+            <span className="npm-pill" title="Nomor Pokok Mahasiswa">
               NPM {npm}
             </span>
           </div>
 
           <nav className="menu" aria-label="Navigasi utama">
-            {MENU.map((m) => (
-              <NavLink
-                key={m.to}
-                to={m.to}
-                className={({ isActive }) => (isActive ? 'active' : '')}
-              >
-                {m.label}
-              </NavLink>
-            ))}
+            {MENU.map((m) => {
+              const Icon = m.icon;
+              return (
+                <NavLink
+                  key={m.to}
+                  to={m.to}
+                  className={({ isActive }) => `nav-pill ${isActive ? 'active' : ''}`}
+                >
+                  <Icon size={15} />
+                  <span>{m.label}</span>
+                </NavLink>
+              );
+            })}
           </nav>
 
           <div className="akun">
             {user ? (
               <>
-                <span
-                  className="nama-user"
+                <Link
+                  to="/profil"
+                  className="user-chip"
                   title={
                     user.berlakuSampai
                       ? `Token berlaku sampai ${new Date(user.berlakuSampai).toLocaleString('id-ID')}`
                       : undefined
                   }
                 >
-                  <span className="user-handle">{user.username}</span>
-                  <span className={`badge role-${user.role}`}>{user.role}</span>
-                </span>
+                  <span className="user-avatar">{inisial(user.nama || user.username)}</span>
+                  <span className="user-meta">
+                    <span className="user-name">{user.nama || user.username}</span>
+                    <span className={`role-dot role-${user.role}`}>{user.role}</span>
+                  </span>
+                </Link>
                 <button
                   type="button"
-                  className="btn tipis kecil"
+                  className="icon-btn"
+                  title="Keluar"
+                  aria-label="Keluar"
                   onClick={() => {
                     logout();
                     navigate('/login');
                   }}
                 >
-                  Keluar
+                  <LogOut size={16} />
                 </button>
               </>
             ) : (
               <div className="akun-guest">
-                <Link className="btn tipis kecil" to="/register">
-                  Daftar
+                <Link className="btn-dark-pill" to="/register">
+                  <UserPlus size={14} />
+                  Register
                 </Link>
-                <Link className="btn utama kecil" to="/login">
-                  Masuk
+                <Link className="btn-lavender-sm" to="/login">
+                  <LogIn size={14} />
+                  Login
                 </Link>
               </div>
             )}
@@ -77,7 +103,7 @@ export default function Layout() {
         </div>
       </header>
 
-      <main className="konten">
+      <main className="main-wrap">
         <Outlet />
       </main>
 

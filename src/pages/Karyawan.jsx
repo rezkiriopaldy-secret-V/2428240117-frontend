@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  Plus,
+  LayoutGrid,
+  List,
+  MoreVertical,
+  Mail,
+  Phone,
+  SlidersHorizontal,
+  RotateCcw,
+  Pencil,
+  Trash2,
+  Lock,
+} from 'lucide-react';
 import { api, qs } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useApi } from '../useApi.js';
@@ -25,6 +38,14 @@ const SORT_OPSI = [
 ];
 
 const SEMUA_FIELD = ['nip', 'nama', 'jabatan', 'departemen', 'gaji', 'kontak'];
+
+const AVATAR_TONES = [
+  { bg: '#EAE3FC', fg: '#4D3299' },
+  { bg: '#DEF4EA', fg: '#1D6B4A' },
+  { bg: '#FDEBD6', fg: '#9A4D10' },
+  { bg: '#E1EEFE', fg: '#1E54A6' },
+  { bg: '#FCE4EC', fg: '#9C2750' },
+];
 
 const FIELDS_FORM = [
   { name: 'nip', label: 'NIP', required: true, placeholder: 'EMP-0050' },
@@ -69,7 +90,6 @@ const FIELDS_FORM = [
   },
 ];
 
-// Data dari backend -> nilai formulir (mendukung state bersarang kontak.*)
 function keForm(k) {
   return {
     nip: k?.nip ?? '',
@@ -84,7 +104,6 @@ function keForm(k) {
   };
 }
 
-// Nilai formulir -> body request POST/PUT ke API Tugas 3
 function keBody(v) {
   return {
     nip: v.nip.trim().toUpperCase(),
@@ -99,7 +118,6 @@ function keBody(v) {
   };
 }
 
-// Validasi sisi klien untuk Form Karyawan (Kuis 3)
 function validasiKaryawan(v) {
   const err = {};
   if (!/^EMP-\d{4,}$/i.test((v.nip || '').trim())) {
@@ -135,20 +153,39 @@ function formatRupiah(nilai) {
   }).format(nilai);
 }
 
+function inisial(nama = '') {
+  return (
+    nama
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((s) => s[0].toUpperCase())
+      .join('') || 'KY'
+  );
+}
+
+function pilihTone(seed = '') {
+  let sum = 0;
+  for (let i = 0; i < seed.length; i += 1) sum += seed.charCodeAt(i);
+  return AVATAR_TONES[sum % AVATAR_TONES.length];
+}
+
 export default function Karyawan() {
-  const { user, punyaRole } = useAuth();
+  const { punyaRole } = useAuth();
   const [params, setParams] = useSearchParams();
-  const [form, setForm] = useState(null); // null | {} | { item }
+  const [form, setForm] = useState(null);
   const [aksiError, setAksiError] = useState(null);
   const [notif, setNotif] = useState('');
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
+  const [showFields, setShowFields] = useState(false);
+  const [menuOpenId, setMenuOpenId] = useState(null);
 
-  // Status filter, sort, pagination, dan projection disimpan di URL (useSearchParams)
   const sortParam = params.get('sort') || 'nama:asc';
   const [sortBy, order] = sortParam.split(':');
 
   const q = {
     page: params.get('page') || '1',
-    limit: params.get('limit') || '5',
+    limit: params.get('limit') || '10',
     departemen: params.get('departemen') || '',
     sort: sortParam,
     fields: params.get('fields') || '',
@@ -190,15 +227,24 @@ export default function Karyawan() {
   const pag = data?.pagination;
   const baris = data?.data ?? [];
 
-  // Mundur satu halaman otomatis bila halaman terakhir kosong setelah hapus
   useEffect(() => {
     if (pag && baris.length === 0 && pag.page > 1 && pag.totalPages > 0) {
       setQ({ page: String(pag.totalPages) });
     }
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Tutup dropdown menu kartu saat klik di luar
+  useEffect(() => {
+    if (!menuOpenId) return;
+    const tutup = () => setMenuOpenId(null);
+    window.addEventListener('click', tutup);
+    return () => window.removeEventListener('click', tutup);
+  }, [menuOpenId]);
+
   const bolehTulis = punyaRole('user', 'admin');
   const bolehHapus = punyaRole('admin');
+  const tampilKolom = (nama) => fieldsAktif.includes(nama);
+  const adaFilter = Boolean(q.departemen || q.fields || q.sort !== 'nama:asc' || q.limit !== '10');
 
   const simpan = async (values) => {
     const item = form.item;
@@ -212,6 +258,7 @@ export default function Karyawan() {
   };
 
   const hapus = async (k) => {
+    setMenuOpenId(null);
     if (!window.confirm(`Hapus karyawan ${k.nama || k.id} (${k.nip || ''})?`)) return;
     setAksiError(null);
     try {
@@ -223,204 +270,347 @@ export default function Karyawan() {
     }
   };
 
-  const tampilKolom = (nama) => fieldsAktif.includes(nama);
-
   return (
-    <section>
-      <div className="judul-halaman">
-        <div>
-          <span className="eyebrow">Endpoint Utama · /employees</span>
-          <h1>
-            Data Karyawan{' '}
-            {pag && <span className="count-pill">{pag.totalData}</span>}
-          </h1>
-          <p className="redup">
-            Terhubung ke RESTful API Tugas 3 dengan filtering, sorting, pagination, dan projection.
-          </p>
-        </div>
+    <div className="page-band-wrap">
+      {/* Dark Hero Banner (menyatu dengan topbar seperti referensi) */}
+      <section className="hero-dark">
+        <div className="hero-inner">
+          <div className="hero-top">
+            <div className="hero-title-group">
+              <h1>Employees</h1>
+              {pag && <span className="hero-count">{pag.totalData}</span>}
+            </div>
 
-        <div className="judul-aksi">
-          {bolehTulis ? (
-            <button type="button" className="btn utama" onClick={() => setForm({})}>
-              + Tambah Karyawan
-            </button>
-          ) : (
-            <span className="hint-pill">Masuk sebagai user/admin untuk mengelola data</span>
+            {bolehTulis ? (
+              <button
+                type="button"
+                className="btn-lavender"
+                onClick={() => setForm({})}
+              >
+                <Plus size={16} />
+                Add Employee
+              </button>
+            ) : (
+              <Link to="/login" className="btn-lavender">
+                Masuk untuk Kelola
+              </Link>
+            )}
+          </div>
+
+          {/* Baris Filter Pill Gelap + Tombol View Grid/List */}
+          <div className="hero-controls">
+            <div className="pill-filters">
+              <select
+                aria-label="Urutkan"
+                className="dark-select"
+                value={q.sort}
+                onChange={(e) => setQ({ sort: e.target.value })}
+              >
+                {SORT_OPSI.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter Departemen"
+                className="dark-select"
+                value={q.departemen}
+                onChange={(e) => setQ({ departemen: e.target.value })}
+              >
+                {DEPARTEMEN_OPSI.map((d) => (
+                  <option key={d.value || 'all'} value={d.value}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Limit per halaman"
+                className="dark-select"
+                value={q.limit}
+                onChange={(e) => setQ({ limit: e.target.value })}
+              >
+                {['2', '5', '10', '25'].map((n) => (
+                  <option key={n} value={n}>
+                    {n} / halaman
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                className={`dark-pill-btn ${showFields || q.fields ? 'active' : ''}`}
+                onClick={() => setShowFields((s) => !s)}
+              >
+                <SlidersHorizontal size={13} />
+                Fields ({fieldsAktif.length}/{SEMUA_FIELD.length})
+              </button>
+
+              {adaFilter && (
+                <button
+                  type="button"
+                  className="dark-pill-btn"
+                  onClick={() => setParams({})}
+                  title="Reset semua filter"
+                >
+                  <RotateCcw size={13} />
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <div className="view-switch" role="group" aria-label="Mode tampilan">
+              <button
+                type="button"
+                className={`view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                onClick={() => setViewMode('grid')}
+                title="Tampilan Kartu"
+                aria-label="Tampilan Kartu"
+              >
+                <LayoutGrid size={16} />
+              </button>
+              <button
+                type="button"
+                className={`view-btn ${viewMode === 'list' ? 'active' : ''}`}
+                onClick={() => setViewMode('list')}
+                title="Tampilan Tabel"
+                aria-label="Tampilan Tabel"
+              >
+                <List size={16} />
+              </button>
+            </div>
+          </div>
+
+          {showFields && (
+            <div className="projection-drawer">
+              <span className="proj-caption">Projection fields:</span>
+              <div className="proj-chips">
+                {SEMUA_FIELD.map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    className={`dark-chip ${tampilKolom(f) ? 'active' : ''}`}
+                    onClick={() => toggleField(f)}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
         </div>
-      </div>
+      </section>
 
-      {/* Ringkasan status peran & endpoint aktif */}
-      <div className="stat-strip">
-        <div className="stat-item">
-          <span className="stat-label">Total Tercatat</span>
-          <strong className="stat-val mono">{pag?.totalData ?? '—'}</strong>
-        </div>
-        <div className="stat-item">
-          <span className="stat-label">Filter Departemen</span>
-          <strong className="stat-val">{q.departemen || 'Semua'}</strong>
-        </div>
-        <div className="stat-item">
-          <span className="stat-label">Sesi &amp; Hak Akses</span>
-          <strong className="stat-val">
-            {user
-              ? `${user.username} (${bolehHapus ? 'CRUD Penuh' : 'Tanpa Hapus'})`
-              : 'Tamu (Baca Saja)'}
-          </strong>
-        </div>
-      </div>
+      {/* Area Konten Overlap di atas Dark Banner */}
+      <section className="content-overlap">
+        {notif && <div className="sukses-box">{notif}</div>}
+        <ErrorBox error={error || aksiError} />
 
-      {/* Filter & Sorting (tersimpan di URL) */}
-      <div className="kartu filter-panel">
-        <div className="filter-grid">
-          <label className="field">
-            <span>Departemen</span>
-            <select
-              value={q.departemen}
-              onChange={(e) => setQ({ departemen: e.target.value })}
-            >
-              {DEPARTEMEN_OPSI.map((d) => (
-                <option key={d.value || 'all'} value={d.value}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="field">
-            <span>Urutkan</span>
-            <select value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
-              {SORT_OPSI.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="field">
-            <span>Per Halaman</span>
-            <select value={q.limit} onChange={(e) => setQ({ limit: e.target.value })}>
-              {['2', '5', '10', '25'].map((n) => (
-                <option key={n} value={n}>
-                  {n} baris
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="filter-reset">
-            <button
-              type="button"
-              className="btn tipis"
-              onClick={() => setParams({})}
-            >
-              Reset Filter
-            </button>
-          </div>
-        </div>
-
-        {/* Projection Chips */}
-        <div className="projection-bar">
-          <span className="proj-label">Projection (fields):</span>
-          <div className="proj-chips">
-            {SEMUA_FIELD.map((f) => (
-              <button
-                key={f}
-                type="button"
-                className={`chip ${tampilKolom(f) ? 'aktif' : ''}`}
-                onClick={() => toggleField(f)}
-              >
-                {f}
-              </button>
+        {loading ? (
+          <div className="emp-grid">
+            {Array.from({ length: Number(q.limit) > 5 ? 5 : Number(q.limit) }).map((_, i) => (
+              <div key={i} className="emp-card skeleton-card" />
             ))}
           </div>
-        </div>
-      </div>
+        ) : baris.length === 0 ? (
+          <div className="kartu kosong">Tidak ada data karyawan yang cocok dengan filter.</div>
+        ) : viewMode === 'grid' ? (
+          <div className="emp-grid">
+            {baris.map((k) => {
+              const tone = pilihTone(k.nama || k.nip || k.id);
+              const isOpen = menuOpenId === k.id;
 
-      {notif && <div className="sukses-box">{notif}</div>}
-      <ErrorBox error={error || aksiError} />
-
-      {/* Tabel Data */}
-      <div className="kartu tabel-wrap">
-        <table>
-          <thead>
-            <tr>
-              {tampilKolom('nip') && <th>NIP</th>}
-              {tampilKolom('nama') && <th>Nama</th>}
-              {tampilKolom('jabatan') && <th>Jabatan</th>}
-              {tampilKolom('departemen') && <th>Departemen</th>}
-              {tampilKolom('gaji') && <th className="kanan">Gaji</th>}
-              {tampilKolom('kontak') && <th>Kontak (Embedded)</th>}
-              {bolehTulis && <th className="kanan">Aksi</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {baris.map((k) => (
-              <tr key={k.id}>
-                {tampilKolom('nip') && <td className="mono">{k.nip ?? '—'}</td>}
-                {tampilKolom('nama') && (
-                  <td>
-                    <strong>{k.nama ?? '—'}</strong>
-                  </td>
-                )}
-                {tampilKolom('jabatan') && <td>{k.jabatan ?? '—'}</td>}
-                {tampilKolom('departemen') && (
-                  <td>
-                    {k.departemen ? <span className="badge dept">{k.departemen}</span> : '—'}
-                  </td>
-                )}
-                {tampilKolom('gaji') && (
-                  <td className="kanan mono">{formatRupiah(k.gaji)}</td>
-                )}
-                {tampilKolom('kontak') && (
-                  <td className="kontak-cell">
-                    <span>{k.kontak?.email || '—'}</span>
-                    <small className="mono redup">{k.kontak?.telepon || ''}</small>
-                  </td>
-                )}
-                {bolehTulis && (
-                  <td className="kanan nowrap">
-                    <button
-                      type="button"
-                      className="btn tipis kecil"
-                      onClick={() => setForm({ item: k })}
+              return (
+                <article key={k.id} className="emp-card">
+                  {bolehTulis && (
+                    <div
+                      className="card-menu-wrap"
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      Ubah
-                    </button>
-                    {bolehHapus && (
-                      <>
-                        {' '}
+                      <button
+                        type="button"
+                        className="kebab-btn"
+                        aria-label="Menu aksi"
+                        onClick={() => setMenuOpenId(isOpen ? null : k.id)}
+                      >
+                        <MoreVertical size={16} />
+                      </button>
+
+                      {isOpen && (
+                        <div className="card-popover">
+                          <button
+                            type="button"
+                            className="popover-item"
+                            onClick={() => {
+                              setMenuOpenId(null);
+                              setForm({ item: k });
+                            }}
+                          >
+                            <Pencil size={14} />
+                            Ubah Data
+                          </button>
+
+                          {bolehHapus ? (
+                            <button
+                              type="button"
+                              className="popover-item danger"
+                              onClick={() => hapus(k)}
+                            >
+                              <Trash2 size={14} />
+                              Hapus (Admin)
+                            </button>
+                          ) : (
+                            <div className="popover-item locked">
+                              <Lock size={14} />
+                              Hapus khusus Admin
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="emp-head">
+                    <div
+                      className="emp-avatar"
+                      style={{ backgroundColor: tone.bg, color: tone.fg }}
+                    >
+                      {inisial(k.nama || k.nip)}
+                    </div>
+
+                    {tampilKolom('nama') && (
+                      <h3 className="emp-name" title={k.nama}>
+                        {k.nama ?? '—'}
+                      </h3>
+                    )}
+
+                    {tampilKolom('jabatan') && (
+                      <p className="emp-role" title={k.jabatan}>
+                        {k.jabatan ?? '—'}
+                      </p>
+                    )}
+
+                    {tampilKolom('nip') && (
+                      <span className="status-pill">{k.nip ?? 'ACTIVE'}</span>
+                    )}
+                  </div>
+
+                  {tampilKolom('kontak') && (
+                    <div className="info-tile neutral">
+                      <div className="contact-row" title={k.kontak?.email || '-'}>
+                        <Mail size={13} />
+                        <span>{k.kontak?.email || '—'}</span>
+                      </div>
+                      <div className="contact-row" title={k.kontak?.telepon || '-'}>
+                        <Phone size={13} />
+                        <span className="mono">{k.kontak?.telepon || '—'}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {(tampilKolom('departemen') || tampilKolom('gaji')) && (
+                    <div className="info-tile lavender">
+                      {tampilKolom('departemen') && (
+                        <div className="meta-row">
+                          <span className="meta-label">Department</span>
+                          <strong className="meta-value">{k.departemen || '—'}</strong>
+                        </div>
+                      )}
+                      {tampilKolom('gaji') && (
+                        <div className="meta-row">
+                          <span className="meta-label">Salary</span>
+                          <strong className="meta-value mono">{formatRupiah(k.gaji)}</strong>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="kartu tabel-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {tampilKolom('nip') && <th>NIP</th>}
+                  {tampilKolom('nama') && <th>Nama</th>}
+                  {tampilKolom('jabatan') && <th>Jabatan</th>}
+                  {tampilKolom('departemen') && <th>Department</th>}
+                  {tampilKolom('gaji') && <th className="kanan">Salary</th>}
+                  {tampilKolom('kontak') && <th>Kontak (Embedded)</th>}
+                  {bolehTulis && <th className="kanan">Aksi</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {baris.map((k) => (
+                  <tr key={k.id}>
+                    {tampilKolom('nip') && (
+                      <td>
+                        <span className="status-pill">{k.nip ?? '—'}</span>
+                      </td>
+                    )}
+                    {tampilKolom('nama') && (
+                      <td>
+                        <strong>{k.nama ?? '—'}</strong>
+                      </td>
+                    )}
+                    {tampilKolom('jabatan') && <td>{k.jabatan ?? '—'}</td>}
+                    {tampilKolom('departemen') && (
+                      <td>
+                        <span className="dept-pill">{k.departemen || '—'}</span>
+                      </td>
+                    )}
+                    {tampilKolom('gaji') && (
+                      <td className="kanan mono">{formatRupiah(k.gaji)}</td>
+                    )}
+                    {tampilKolom('kontak') && (
+                      <td className="kontak-cell">
+                        <span>{k.kontak?.email || '—'}</span>
+                        <small className="mono redup">{k.kontak?.telepon || ''}</small>
+                      </td>
+                    )}
+                    {bolehTulis && (
+                      <td className="kanan nowrap">
                         <button
                           type="button"
-                          className="btn bahaya kecil"
-                          onClick={() => hapus(k)}
+                          className="btn tipis kecil"
+                          onClick={() => setForm({ item: k })}
                         >
-                          Hapus
+                          Ubah
                         </button>
-                      </>
+                        {bolehHapus && (
+                          <>
+                            {' '}
+                            <button
+                              type="button"
+                              className="btn bahaya kecil"
+                              onClick={() => hapus(k)}
+                            >
+                              Hapus
+                            </button>
+                          </>
+                        )}
+                      </td>
                     )}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        {loading && <p className="kosong">Memuat data karyawan&hellip;</p>}
-        {!loading && !error && baris.length === 0 && (
-          <p className="kosong">Tidak ada data karyawan yang cocok dengan filter.</p>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </div>
 
-      {pag && (
-        <Pagination
-          page={pag.page}
-          totalPages={pag.totalPages}
-          total={pag.totalData}
-          onChange={(p) => setQ({ page: String(p) })}
-        />
-      )}
+        {pag && (
+          <Pagination
+            page={pag.page}
+            totalPages={pag.totalPages}
+            total={pag.totalData}
+            onChange={(p) => setQ({ page: String(p) })}
+          />
+        )}
+      </section>
 
       {form && (
         <FormDialog
@@ -433,6 +623,6 @@ export default function Karyawan() {
           onClose={() => setForm(null)}
         />
       )}
-    </section>
+    </div>
   );
 }

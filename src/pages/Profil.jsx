@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { Copy, Check, ShieldCheck } from 'lucide-react';
 import { tokenStore } from '../api.js';
 import { decodeJwt, useAuth } from '../auth.jsx';
 
-// Halaman terproteksi WajibLogin (/profil) — bukti Tugas 4 Axios & JWT
 export default function Profil() {
   const { user, punyaRole } = useAuth();
   const [copied, setCopied] = useState(false);
@@ -22,82 +22,94 @@ export default function Profil() {
   };
 
   return (
-    <section>
-      <div className="judul-halaman">
-        <div>
-          <span className="eyebrow">Halaman Wajib Login · Tugas 4</span>
-          <h1>Profil &amp; Inspektor Token JWT</h1>
-          <p className="redup">
-            Token tersimpan di <code>localStorage.token</code> dan otomatis dikirim pada header{' '}
-            <code>Authorization: Bearer &lt;token&gt;</code> oleh interceptor Axios.
+    <div className="page-band-wrap">
+      <section className="hero-dark">
+        <div className="hero-inner">
+          <div className="hero-top">
+            <div className="hero-title-group">
+              <h1>Profil &amp; Token JWT</h1>
+              <span className={`hero-role-pill role-${user.role}`}>{user.role}</span>
+            </div>
+
+            <button type="button" className="btn-lavender" onClick={salinToken}>
+              {copied ? <Check size={15} /> : <Copy size={15} />}
+              {copied ? 'Token Tersalin' : 'Salin JWT'}
+            </button>
+          </div>
+          <p className="hero-sub">
+            Halaman terproteksi <code>WajibLogin</code> &mdash; token disimpan di{' '}
+            <code>localStorage.token</code> dan dikirim otomatis oleh interceptor Axios pada header{' '}
+            <code>Authorization: Bearer</code>.
           </p>
         </div>
-      </div>
+      </section>
 
-      <div className="profil-grid">
-        <div className="kartu">
-          <h2 className="subjudul">Identitas Pengguna</h2>
-          <dl className="detail-list">
-            <div>
-              <dt>Username</dt>
-              <dd className="mono">{user.username}</dd>
+      <section className="content-overlap">
+        <div className="profil-grid">
+          <div className="kartu">
+            <div className="card-title-row">
+              <ShieldCheck size={18} color="#7C5CE6" />
+              <h2 className="subjudul">Identitas Pengguna</h2>
             </div>
-            <div>
-              <dt>Nama Lengkap</dt>
-              <dd>{user.nama}</dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd>{user.email || '—'}</dd>
-            </div>
-            <div>
-              <dt>Peran (Role)</dt>
-              <dd>
-                <span className={`badge role-${user.role}`}>{user.role}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>Izin Hapus Data</dt>
-              <dd>{isAdmin ? 'Diizinkan (Khusus Admin)' : 'Dibatasi (Hanya Tambah & Ubah)'}</dd>
-            </div>
-            <div>
-              <dt>Berlaku Sampai</dt>
-              <dd className="mono">
-                {user.berlakuSampai
-                  ? new Date(user.berlakuSampai).toLocaleString('id-ID')
-                  : '—'}
-              </dd>
-            </div>
-            {user.alamat && (
-              <div>
-                <dt>Alamat (Nested)</dt>
-                <dd>
-                  {[user.alamat.jalan, user.alamat.kota, user.alamat.provinsi, user.alamat.kodePos]
-                    .filter(Boolean)
-                    .join(', ')}
-                </dd>
+
+            <div className="info-tile lavender" style={{ marginBottom: '0.85rem' }}>
+              <div className="meta-row">
+                <span className="meta-label">Username</span>
+                <strong className="meta-value mono">{user.username}</strong>
               </div>
-            )}
-          </dl>
+              <div className="meta-row">
+                <span className="meta-label">Nama Lengkap</span>
+                <strong className="meta-value">{user.nama}</strong>
+              </div>
+              <div className="meta-row">
+                <span className="meta-label">Email</span>
+                <strong className="meta-value">{user.email || '—'}</strong>
+              </div>
+            </div>
+
+            <div className="info-tile neutral">
+              <div className="meta-row">
+                <span className="meta-label">Hak Hapus</span>
+                <strong className="meta-value">
+                  {isAdmin ? 'Diizinkan (Admin)' : 'Dibatasi (Khusus Admin)'}
+                </strong>
+              </div>
+              <div className="meta-row">
+                <span className="meta-label">Berlaku Sampai</span>
+                <strong className="meta-value mono">
+                  {user.berlakuSampai
+                    ? new Date(user.berlakuSampai).toLocaleString('id-ID')
+                    : '—'}
+                </strong>
+              </div>
+              {user.alamat && (
+                <div className="meta-row">
+                  <span className="meta-label">Alamat</span>
+                  <strong className="meta-value">
+                    {[user.alamat.jalan, user.alamat.kota, user.alamat.provinsi, user.alamat.kodePos]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </strong>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="kartu">
+            <h2 className="subjudul" style={{ marginBottom: '0.75rem' }}>
+              Payload JWT (Decoded)
+            </h2>
+            <pre className="code-block">{JSON.stringify(payload, null, 2)}</pre>
+          </div>
         </div>
 
-        <div className="kartu">
-          <h2 className="subjudul">Payload JWT (Decoded)</h2>
-          <pre className="code-block">{JSON.stringify(payload, null, 2)}</pre>
-        </div>
-      </div>
-
-      <div className="kartu" style={{ marginTop: '1.1rem' }}>
-        <div className="token-head">
-          <h2 className="subjudul" style={{ margin: 0 }}>
+        <div className="kartu" style={{ marginTop: '1.1rem' }}>
+          <h2 className="subjudul" style={{ marginBottom: '0.65rem' }}>
             Raw Token JWT (<code>localStorage.getItem(&apos;token&apos;)</code>)
           </h2>
-          <button type="button" className="btn tipis kecil" onClick={salinToken}>
-            {copied ? 'Tersalin!' : 'Salin Token'}
-          </button>
+          <div className="code-block raw-token">{token}</div>
         </div>
-        <div className="code-block raw-token">{token}</div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
